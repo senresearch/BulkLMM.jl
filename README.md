@@ -29,9 +29,14 @@ the results can be obtained in real time (a few seconds).
 Use cases:
 
 - Perform eQTL scans using LMMs in real-time.
-- Perform permutation tests for univariate LMMs.
+- Perform permutation tests for univariate genome scans using LMMs.
 - Perform differential expression analysis with respect to one
   covariate, with paired or clustered data.
+- Perform genome scans or differential expression analysis with
+  sample-specific weights.
+  
+BulkLMM is designed as a library or computational engine.  For further
+user-friendly features use it with BigRiverQTL and BigRiverQTLPlots.
 
 ## Background
 
