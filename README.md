@@ -3,6 +3,7 @@
 [![CI](https://github.com/senresearch/BulkLMM.jl/actions/workflows/ci.yml/badge.svg)](https://github.com/senresearch/BulkLMM.jl/actions/workflows/ci.yml)
 [![Coverage](https://codecov.io/gh/senresearch/BulkLMM.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/senresearch/BulkLMM.jl)
 
+<!--
 BulkLMM is a Julia package for performing genome scans for multiple traits (in
 "Bulk" sizes) using linear mixed models (LMMs). It is suitable for eQTL mapping
 with thousands of traits and markers. BulkLMM also performs permutation
@@ -12,6 +13,30 @@ We use multi-threading and matrix operations to speed up computations.
 The current implementation is for genome scans with one-degree of
 freedom tests with choices of adding additional covariates. Future releases will
 cover the scenario of more-than-one degrees of freedom tests.
+-->
+
+BulkLMM is a Julia computational engine for performing a large number
+of univariate linear mixed models (LMMs) _in bulk._  The most common
+use case is to perform univariate genome scans using LMMs for a large
+number of traits, as would be the case for eQTL scans where we may
+perform genome scans for 20K traits.
+
+The package is optimized for performing one-degree of freedom
+association tests.  It is usually orders of magnitude faster than
+performing the genome scans one-by-one for each trait; in many cases
+the results can be obtained in real time (a few seconds).
+
+Use cases:
+
+- Perform eQTL scans using LMMs in real-time.
+- Perform permutation tests for univariate genome scans using LMMs.
+- Perform differential expression analysis with respect to one
+  covariate, with paired or clustered data.
+- Perform genome scans or differential expression analysis with
+  sample-specific weights.
+  
+BulkLMM is designed as a library or computational engine.  For further
+user-friendly features use it with BigRiverQTL and BigRiverQTLPlots.
 
 ## Background
 
