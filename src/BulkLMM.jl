@@ -1,7 +1,7 @@
 module BulkLMM
 
     # dependent packages 
-    using CSV, DelimitedFiles, DataFrames, Missings 
+    using DelimitedFiles, Missings 
     using LinearAlgebra, Statistics, Optim
     using Random, Distributions
     

@@ -276,41 +276,41 @@ end
 # scan markers under the null
 ###
 
-"""
-    scan_null(y, g, K, reml, method)
+# """
+#     scan_null(y, g, K, reml, method)
 
-Warning: scan_null is 
+# Warning: scan_null is 
 
-Performs genome scan for univariate trait and each of the gene markers, one marker at a time, 
-assuming the variance components are the same for all markers.
+# Performs genome scan for univariate trait and each of the gene markers, one marker at a time, 
+# assuming the variance components are the same for all markers.
 
-# Arguments
+# # Arguments
 
-- y = 1d array of floats consisting of the N observations for a certain quantitative trait (dimension: N*1)
-- g = 2d array of floats consisting of all p gene markers (dimension: N*p)
-- covar = 2d array of floats consisting of all covariates to adjust for (optional)
-- K = 2d array of floats consisting of the genetic relatedness of the N observations (dimension:N*N)
+# - y = 1d array of floats consisting of the N observations for a certain quantitative trait (dimension: N*1)
+# - g = 2d array of floats consisting of all p gene markers (dimension: N*p)
+# - covar = 2d array of floats consisting of all covariates to adjust for (optional)
+# - K = 2d array of floats consisting of the genetic relatedness of the N observations (dimension:N*N)
 
-# Keyword arguments
+# # Keyword arguments
 
-- addIntercept = Boolean flag indicating if an intercept column needs to be added to the design matrix; Default is to add an intercept
-- reml = Bool flag indicating if VCs are estimated by REML likelihood; Default is ML
-- method = String indicating the matrix factorization method to use; Default is QR.
+# - addIntercept = Boolean flag indicating if an intercept column needs to be added to the design matrix; Default is to add an intercept
+# - reml = Bool flag indicating if VCs are estimated by REML likelihood; Default is ML
+# - method = String indicating the matrix factorization method to use; Default is QR.
 
-# Value
+# # Value
 
-A list of output values are returned:
-- out00.sigma2 = Float; estimated marginal variance due to random errors (by null lmm)
-- out00.h2 = Float; estimated heritability (by null lmm)
-- lod = 1d array of floats consisting of the lod scores of this trait and all markers (dimension: p*1)
+# A list of output values are returned:
+# - out00.sigma2 = Float; estimated marginal variance due to random errors (by null lmm)
+# - out00.h2 = Float; estimated heritability (by null lmm)
+# - lod = 1d array of floats consisting of the lod scores of this trait and all markers (dimension: p*1)
 
-# Some notes
+# # Some notes
 
-    This is a subsequent function that does univariate scan. The variance components are estimated once 
-    and used for all markers. To be called by the `scan` function when the `method = ` field is passed 
-    as `null` (default).
+#     This is a subsequent function that does univariate scan. The variance components are estimated once 
+#     and used for all markers. To be called by the `scan` function when the `method = ` field is passed 
+#     as `null` (default).
 
-"""
+# """
 # Note: use of the `scan_null()` is now deprecated because of its computational inefficiency compared to using `scan_perms_lite()`,
 #       which performs faster single-trait scan by vectorized operations.
 #       The following source code of `scan_null()` may be removed in future releases.
