@@ -275,13 +275,12 @@ function bulkscan_null(Y::Array{Float64, 2}, G::Array{Float64, 2},
             Covar_st = W*Covar
         end
 
-        addIntercept = false;
         K_st = W*K*W;
 
     else
         Y_st = Y;
         G_st = G;
-        Covar_st = Covar;
+        Covar_st = addIntercept ? [ones(size(Y, 1)) Covar] : Covar;
         K_st = K;
     end
 
@@ -289,7 +288,7 @@ function bulkscan_null(Y::Array{Float64, 2}, G::Array{Float64, 2},
 
     # rotate data
     (Y0, X0, lambda0) = transform_rotation(Y_st, [Covar_st G_st], K_st; 
-                                           addIntercept = addIntercept, decomp_scheme = decomp_scheme);
+                                           decomp_scheme = decomp_scheme);
 
 
     X0_intercept = X0[:, 1:num_of_covar];
@@ -379,7 +378,7 @@ end
 ###########################################################
 function bulkscan_null_grid(Y::Array{Float64, 2}, G::Array{Float64, 2}, 
                             K::Array{Float64, 2}, grid_list::Array{Float64, 1};
-                            fixed_effects::Bool = true,
+                            fixed_effects::Bool = false,
                             weights::Union{Missing, Array{Float64, 1}} = missing, 
                             prior_variance::Float64 = 1.0, prior_sample_size::Float64 = 0.0, 
                             reml::Bool = false,
@@ -400,7 +399,7 @@ function bulkscan_null_grid(Y::Array{Float64, 2}, G::Array{Float64, 2},
 end
 function bulkscan_null_grid(Y::Array{Float64, 2}, G::Array{Float64, 2}, Covar::Array{Float64, 2}, 
                             K::Array{Float64, 2}, grid_list::Array{Float64, 1};
-                            fixed_effects::Bool = true,
+                            fixed_effects::Bool = false,
                             weights::Union{Missing, Array{Float64, 1}} = missing, 
                             addIntercept::Bool = true,
                             prior_variance::Float64 = 1.0, prior_sample_size::Float64 = 0.0, 
@@ -539,24 +538,22 @@ function bulkscan_alt_grid(Y::Array{Float64, 2}, G::Array{Float64, 2},
             Covar_st = W*Covar
         end
                             
-        addIntercept = false;
         K_st = W*K*W;
                             
     else
         Y_st = Y;
         G_st = G;
-        Covar_st = Covar;
+        Covar_st = addIntercept ? [ones(size(Y, 1)) Covar] : Covar;
         K_st = K;
     end
 
-    (Y0, X0, lambda0) = transform_rotation(Y_st, [Covar_st G_st], K_st; 
-                                           addIntercept = addIntercept, decomp_scheme = decomp_scheme);
+    (Y0, X0, lambda0) = transform_rotation(
+        Y_st, [Covar_st G_st], K_st;
+        decomp_scheme = decomp_scheme
+    );
 
-    if addIntercept == true
-        num_of_covar = size(Covar, 2)+1;
-    else
-        num_of_covar = size(Covar, 2);
-    end
+    # Get number of non-genetic covariates (including intercept if requested) in the design matrix
+    num_of_covar = size(Covar_st, 2)
 
     if num_of_covar == 1
         X0_base = reshape(X0[:, 1], :, 1);
@@ -588,11 +585,14 @@ function bulkscan_alt_grid(Y::Array{Float64, 2}, G::Array{Float64, 2},
 
         # Use the LiteQTL (matrix multiplication) approach to compute LOD fastly
         # (based on a given h2 value in the grid)
-        out_k = weighted_liteqtl(Y0, X0, lambda0, h2);
+        out_k = weighted_liteqtl(
+            Y0, X0, lambda0, h2;
+            num_of_covar = num_of_covar
+        );
         ## Extract output of LOD scores and convert to loglik ratio
         logLR_k = out_k.LOD .* log(10); 
         ## Extract output of effect sizes
-        B_k = out_k.B;
+        B_k = out_k.B[(num_of_covar+1):end, :]; # Extract only marker effects
 
         # Then, we need to recover 
         weights_k = makeweights(h2, lambda0);

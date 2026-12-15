@@ -289,8 +289,9 @@ end
 #     num_of_covar = addIntercept ? (size(covar, 2)+1) : size(covar, 2);
 
 #     # rotate data
-#     (y0, X0, lambda0) = transform_rotation(y, [covar g], K; 
-#                                            addIntercept = addIntercept, decomp_scheme = decomp_scheme)
+#     X = addIntercept ? [ones(n) covar g] : [covar g];
+#     (y0, X0, lambda0) = transform_rotation(y, X, K;
+#                                            decomp_scheme = decomp_scheme)
 #     X0_covar = X0[:, 1:num_of_covar];
 
 #     if size(X0_covar, 2) == 1
@@ -377,8 +378,8 @@ function scan_alt(y::Array{Float64, 2}, g::Array{Float64, 2}, covar::Array{Float
     num_of_covar = addIntercept ? (size(covar, 2)+1) : size(covar, 2);
 
     # rotate data
-    (y0, X0, lambda0) = transform_rotation(y, [covar g], K; 
-                                           addIntercept = addIntercept,
+    X = addIntercept ? [ones(n) covar g] : [covar g];
+    (y0, X0, lambda0) = transform_rotation(y, X, K;
                                            decomp_scheme = decomp_scheme)
     X0_covar = X0[:, 1:num_of_covar];
 
@@ -488,8 +489,8 @@ function scan_perms_lite(y::Array{Float64,2}, g::Array{Float64,2}, covar::Array{
 
     ## Note: estimate once the variance components from the null model and use for all marker scans
     # fit lmm
-    (y0, X0, lambda0) = transform_rotation(y, [covar g], K; 
-                                           addIntercept = addIntercept,
+    X = addIntercept ? [ones(n) covar g] : [covar g];
+    (y0, X0, lambda0) = transform_rotation(y, X, K;
                                            decomp_scheme = decomp_scheme); # rotation of data
     
 

@@ -60,7 +60,7 @@ function profile_LL(y::Array{Float64, 2}, G::Array{Float64, 2}, covar::Array{Flo
 
 
     num_of_covar = size(covar, 2);
-    (y0, X0, lambda0) = transform_rotation(y, [covar G], K; addIntercept = false);
+    (y0, X0, lambda0) = transform_rotation(y, [covar G], K);
 
     ## Loop through the supplied h2 values, evaluate the profile loglik under each h2
     for k in 1:length(h2_grid)

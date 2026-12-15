@@ -17,12 +17,16 @@ test_rotation1 = quote
     end
 end;
 
-## check add intercept
+## check that the supplied design matrix determines the intercept
 test_rotation2 = quote
-    X_intercept = BulkLMM.transform_rotation(pheno_y, geno, kinship)[2];
-    X_nointercept = BulkLMM.transform_rotation(pheno_y, geno, kinship; addIntercept = false)[2];
-    @test size(X_intercept, 2) == p+1;
-    @test size(X_nointercept, 2) == p;
+    for scheme in ("eigen", "svd")
+        X_intercept = BulkLMM.transform_rotation(pheno_y, [ones(n) geno], kinship; decomp_scheme = scheme)[2];
+        X_nointercept = BulkLMM.transform_rotation(pheno_y, geno, kinship; decomp_scheme = scheme)[2];
+        @test size(X_intercept, 2) == p+1;
+        @test size(X_nointercept, 2) == p;
+        @test X_intercept[:, 2:end] ≈ X_nointercept;
+        @test norm(X_intercept[:, 1]) ≈ sqrt(n);
+    end
 end;
 
 ## check if the kinship (covariance) matrix is semi-positive definite
@@ -40,7 +44,7 @@ end;
 
 ## check if final results are as desired:
 test_rotation4 = quote
-    results = BulkLMM.transform_rotation(pheno_y, geno, kinship; addIntercept = false);
+    results = BulkLMM.transform_rotation(pheno_y, geno, kinship);
 
     EF = eigen(kinship);
 
@@ -56,7 +60,7 @@ end;
 ## TEST: transform_reweight()
 ##########################################################################################################
 
-(y0, X0, lambda0) = BulkLMM.transform_rotation(pheno_y, geno, kinship);
+(y0, X0, lambda0) = BulkLMM.transform_rotation(pheno_y, [ones(n) geno], kinship);
 X0_inter = reshape(X0[:, 1], :, 1);
 X0_covar = X0[:, 2:end];
 

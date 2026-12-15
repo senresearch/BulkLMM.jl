@@ -7,7 +7,7 @@
 pheno_id = 7919;
 pheno_y = reshape(pheno[:, pheno_id], :, 1);
 
-(y0, X0, lambda0) = BulkLMM.transform_rotation(pheno_y, geno, kinship; addIntercept = true);
+(y0, X0, lambda0) = BulkLMM.transform_rotation(pheno_y, [ones(size(pheno_y, 1)) geno], kinship);
 
 test_h2 = 0.5;
 markerID = 7321;

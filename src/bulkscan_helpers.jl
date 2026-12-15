@@ -266,8 +266,9 @@ function gridscan_by_bin(pheno::Array{Float64, 2}, geno::Array{Float64, 2},
     Y_std = pheno;
     ##################################################################################
     ## Step 1: Rotate to decorrelate the individuals: This is the same for all traits
-    (Y0, X0, lambda0) = transform_rotation(Y_std, [covar geno], kinship; 
-                                           addIntercept = addIntercept, decomp_scheme = decomp_scheme);
+    X = addIntercept ? [ones(size(pheno, 1)) covar geno] : [covar geno];
+    (Y0, X0, lambda0) = transform_rotation(Y_std, X, kinship;
+                                           decomp_scheme = decomp_scheme);
 
     prior = [prior_variance, prior_sample_size];
 
