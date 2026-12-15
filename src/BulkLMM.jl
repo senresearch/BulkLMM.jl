@@ -1,17 +1,20 @@
 module BulkLMM
 
     # dependent packages 
-    using CSV, DelimitedFiles, DataFrames, Missings 
+    using DelimitedFiles, Missings 
     using LinearAlgebra, Statistics, Optim
     using Random, Distributions
     
     include("./util.jl");
     export p2lod, lod2p, lod2log10p
     
-    include("./kinship.jl");
+    include("./kinship.jl"); # TODO: remove this file and move the function to the main BulkLMM.jl file
     export calcKinship
 
-    include("./readData.jl");
+    include("table_io.jl")
+    export read_csv
+
+    include("./readData.jl"); # TODO: remove this file and move the function to the main BulkLMM.jl file
     export readBXDpheno
     export readGenoProb_ExcludeComplements
 
