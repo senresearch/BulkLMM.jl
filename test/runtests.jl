@@ -21,6 +21,7 @@ include("testHelpers.jl");
     include("kinship_test.jl");
     include("lmm_test.jl");
     include("transform_helpers_test.jl");
+    include("rotation_callers_test.jl");
     include("scan_test_lmmlite.jl");
     include("weighted_error_test.jl")
 

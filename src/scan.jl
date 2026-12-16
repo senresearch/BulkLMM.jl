@@ -272,45 +272,6 @@ function scan(y::Array{Float64,2}, g::Array{Float64,2}, covar::Array{Float64, 2}
 
 end
 
-###
-# scan markers under the null
-###
-
-# """
-#     scan_null(y, g, K, reml, method)
-
-# Warning: scan_null is 
-
-# Performs genome scan for univariate trait and each of the gene markers, one marker at a time, 
-# assuming the variance components are the same for all markers.
-
-# # Arguments
-
-# - y = 1d array of floats consisting of the N observations for a certain quantitative trait (dimension: N*1)
-# - g = 2d array of floats consisting of all p gene markers (dimension: N*p)
-# - covar = 2d array of floats consisting of all covariates to adjust for (optional)
-# - K = 2d array of floats consisting of the genetic relatedness of the N observations (dimension:N*N)
-
-# # Keyword arguments
-
-# - addIntercept = Boolean flag indicating if an intercept column needs to be added to the design matrix; Default is to add an intercept
-# - reml = Bool flag indicating if VCs are estimated by REML likelihood; Default is ML
-# - method = String indicating the matrix factorization method to use; Default is QR.
-
-# # Value
-
-# A list of output values are returned:
-# - out00.sigma2 = Float; estimated marginal variance due to random errors (by null lmm)
-# - out00.h2 = Float; estimated heritability (by null lmm)
-# - lod = 1d array of floats consisting of the lod scores of this trait and all markers (dimension: p*1)
-
-# # Some notes
-
-#     This is a subsequent function that does univariate scan. The variance components are estimated once 
-#     and used for all markers. To be called by the `scan` function when the `method = ` field is passed 
-#     as `null` (default).
-
-# """
 # Note: use of the `scan_null()` is now deprecated because of its computational inefficiency compared to using `scan_perms_lite()`,
 #       which performs faster single-trait scan by vectorized operations.
 #       The following source code of `scan_null()` may be removed in future releases.
@@ -328,8 +289,9 @@ end
 #     num_of_covar = addIntercept ? (size(covar, 2)+1) : size(covar, 2);
 
 #     # rotate data
-#     (y0, X0, lambda0) = transform_rotation(y, [covar g], K; 
-#                                            addIntercept = addIntercept, decomp_scheme = decomp_scheme)
+#     X = addIntercept ? [ones(n) covar g] : [covar g];
+#     (y0, X0, lambda0) = transform_rotation(y, X, K;
+#                                            decomp_scheme = decomp_scheme)
 #     X0_covar = X0[:, 1:num_of_covar];
 
 #     if size(X0_covar, 2) == 1
@@ -416,8 +378,8 @@ function scan_alt(y::Array{Float64, 2}, g::Array{Float64, 2}, covar::Array{Float
     num_of_covar = addIntercept ? (size(covar, 2)+1) : size(covar, 2);
 
     # rotate data
-    (y0, X0, lambda0) = transform_rotation(y, [covar g], K; 
-                                           addIntercept = addIntercept,
+    X = addIntercept ? [ones(n) covar g] : [covar g];
+    (y0, X0, lambda0) = transform_rotation(y, X, K;
                                            decomp_scheme = decomp_scheme)
     X0_covar = X0[:, 1:num_of_covar];
 
@@ -441,13 +403,13 @@ function scan_alt(y::Array{Float64, 2}, g::Array{Float64, 2}, covar::Array{Float
         
         out11 = fitlmm(y0, X, lambda0, prior; reml = reml, method = method, optim_interval = optim_interval);
        
-        # estimate variance components (vc) from the alt. model
-        # sqrtw_null = sqrt.(makeweights(out00.h2, lambda0));
-        sqrtw_alt = sqrt.(makeweights(out11.h2, lambda0));
+        # Estimate variance components (vc) from the alt. model
+        w_alt = makeweights(out11.h2, lambda0);
+        w_null = makeweights(out00.h2, lambda0);
 
-        # re-scale both models (null, alt.) and evaluate the ells base on vc from alt. model
-        wls_alt = wls(y0, X, sqrtw_alt, prior); # h2 is estimated from alt
-        wls_null = wls(y0, X0_covar, sqrtw_alt, prior); # h2 is also estimated from alt
+        # Re-scale both models (null, alt.) and evaluate the ells base on vc from alt. model
+        wls_alt = wls(y0, X, w_alt, prior); # h2 estimated from l_1
+        wls_null = wls(y0, X0_covar, w_null, prior); # h2 estimated from l_0
 
         # Compute LOD score:
         lod[i] = (wls_alt.ell - wls_null.ell)/log(10);
@@ -527,8 +489,8 @@ function scan_perms_lite(y::Array{Float64,2}, g::Array{Float64,2}, covar::Array{
 
     ## Note: estimate once the variance components from the null model and use for all marker scans
     # fit lmm
-    (y0, X0, lambda0) = transform_rotation(y, [covar g], K; 
-                                           addIntercept = addIntercept,
+    X = addIntercept ? [ones(n) covar g] : [covar g];
+    (y0, X0, lambda0) = transform_rotation(y, X, K;
                                            decomp_scheme = decomp_scheme); # rotation of data
     
 

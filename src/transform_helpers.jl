@@ -1,21 +1,19 @@
-function transform_rotation(y::Array{Float64, 2}, g::Array{Float64, 2}, K::Array{Float64, 2}; 
-                            addIntercept::Bool = true,
+"""
+    transform_rotation(y, X, K; decomp_scheme = "eigen")
+
+Rotate the response and supplied design matrix using the kinship decomposition.
+Include any intercept column in `X` before calling this function.
+Returns the rotated response, rotated design matrix, and decomposition values.
+"""
+function transform_rotation(y::Array{Float64, 2}, X::Array{Float64, 2}, K::Array{Float64, 2};
                             decomp_scheme::String = "eigen")
         
     # n - the sample sizes
     n = size(y, 1)
 
-    # check dimensions
-    if((size(g, 1) != n)|(size(K, 1)!= n))
+    # Check dimensions
+    if((size(X, 1) != n)|(size(K, 1)!= n))
         throw(error("Dimension mismatch."))
-    end
-
-    # make intercept
-    if addIntercept
-        intercept = ones(n, 1);
-        X = [intercept g];
-    else
-        X = g; # Safe; will not make in-place changes to X.
     end
 
     if decomp_scheme == "eigen"
