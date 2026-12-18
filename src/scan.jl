@@ -169,7 +169,7 @@ function scan(y::Array{Float64, 2}, g::Array{Float64, 2}, K::Array{Float64, 2};
     end
 
     n = size(y, 1);
-    return scan(y, g, ones(n, 1), K; 
+    return _scan(y, g, ones(n, 1), K, 0; 
                 weights = weights,
                 addIntercept = false,
                 prior_variance = prior_variance, prior_sample_size = prior_sample_size,
@@ -179,7 +179,12 @@ function scan(y::Array{Float64, 2}, g::Array{Float64, 2}, K::Array{Float64, 2};
                 decomp_scheme = decomp_scheme, output_pvals = output_pvals, chisq_df = chisq_df)
 end
 
-function scan(y::Array{Float64,2}, g::Array{Float64,2}, covar::Array{Float64, 2}, K::Array{Float64,2};
+function scan(y::Matrix{Float64}, g::Matrix{Float64}, covar::Matrix{Float64}, K::Matrix{Float64}; kwargs...)
+    return _scan(y, g, covar, K, size(covar, 2); kwargs...)
+end
+
+function _scan(y::Matrix{Float64}, g::Matrix{Float64}, covar::Matrix{Float64}, K::Matrix{Float64},
+               ncovariates::Int;
               # weighted environmental variances:
               weights::Union{Missing, Array{Float64, 1}} = missing,
               # regularization options:
@@ -211,14 +216,6 @@ function scan(y::Array{Float64,2}, g::Array{Float64,2}, covar::Array{Float64, 2}
             covar_st = W*covar;
         end
         K_st = W*K*W;
-
-        return scan(y_st, g_st, covar_st, K_st;
-                    addIntercept = false,
-                    prior_variance = prior_variance, prior_sample_size = prior_sample_size,
-                    reml = reml, assumption = assumption, method = method, optim_interval = optim_interval,
-                    permutation_test = permutation_test, nperms = nperms, rndseed = rndseed,
-                    profileLL = profileLL, markerID = markerID, h2_grid = h2_grid,
-                    decomp_scheme = decomp_scheme, output_pvals = output_pvals, chisq_df = chisq_df)
     else
         y_st = y;
         g_st = g;
@@ -252,6 +249,7 @@ function scan(y::Array{Float64,2}, g::Array{Float64,2}, covar::Array{Float64, 2}
         error("Assumption keyword is not supported. Please enter null or alt.")
     end
 
+    result = ScanResult(results, n, ncovariates, !ismissing(weights), reml, assumption)
     if profileLL == true
         #= 
         println("Loglik plot: ")
@@ -265,9 +263,9 @@ function scan(y::Array{Float64,2}, g::Array{Float64,2}, covar::Array{Float64, 2}
         results_profileLL = profile_LL(y_st, g_st, covar_st, K_st, h2_grid, markerID; 
                                       prior = [prior_variance, prior_sample_size], reml = reml);
 
-        return (results, results_profileLL);
+        return (result, results_profileLL)
     else
-        return results
+        return result
     end
 
 end

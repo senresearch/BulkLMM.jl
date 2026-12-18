@@ -8,13 +8,13 @@ module BulkLMM
     include("./util.jl");
     export p2lod, lod2p, lod2log10p
     
-    include("./kinship.jl"); # TODO: remove this file and move the function to the main BulkLMM.jl file
+    include("./kinship.jl"); # TODO: remove this file 
     export calcKinship
 
     include("table_io.jl")
     export read_csv
 
-    include("./readData.jl"); # TODO: remove this file and move the function to the main BulkLMM.jl file
+    include("./readData.jl"); # TODO: remove this file
     export readBXDpheno
     export readGenoProb_ExcludeComplements
 
@@ -32,6 +32,11 @@ module BulkLMM
     include("./lmm.jl");
     # data type we are exporting
     export LMMEstimates
+
+    # code for scan and bulkscan
+    include("results.jl")
+    include("show.jl")
+    export ScanResult, BulkScanResult
 
     include("./scan.jl");
     export scan
