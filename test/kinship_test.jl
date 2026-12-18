@@ -1,9 +1,16 @@
-## Tests for function to construct kinship:
+@testset "Saved BXD kinship matrix" begin
+    sample_ids = pheno_raw[2:end, 1]
+    @test kinship_raw[1, 1] == "sample_id"
+    @test allunique(sample_ids)
+    @test kinship_raw[2:end, 1] == sample_ids
+    @test kinship_raw[1, 2:end] == sample_ids
+    @test size(kinship) == (size(geno, 1), size(geno, 1))
+    @test issymmetric(kinship)
+    @test all(isone, diag(kinship))
+end
 
-
-## kinship_ref created from calling calcKinship from Julia on Beale
+# Compare the saved matrix and permutation results with the independent reference.
 kinship_ref = Helium.readhe(joinpath(@__DIR__, "ref_data_for_tests", "kinship_ref.he")) |> x -> round.(x, digits = 12);
-# println("Max abs diff: ", maximum(abs.(kinship_test .- kinship_ref)))
 println("Kinship test: ", @test kinship == kinship_ref)
 
 test_perms = scan(pheno_y, geno, kinship; permutation_test = true).L_perms;
