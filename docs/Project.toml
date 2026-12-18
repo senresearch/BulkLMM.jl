@@ -1,3 +1,19 @@
 [deps]
-BulkLMM = "654ff64a-de8a-4d95-ac2a-94859e9c1c25"
+BigRiverQTLPlots = "042156b7-ffc6-4e52-80f3-70a9c31dd28f"
+BulkLMM = "b8d15608-0852-4141-ae38-222578e2ed7b"
+CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
+DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
+DelimitedFiles = "8bb1440f-4735-579b-a4ab-409b98df4dab"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
+
+[sources]
+BulkLMM = {path = ".."}
+
+[compat]
+BigRiverQTLPlots = "0.2.2"
+CSV = "0.10"
+DataFrames = "1"
+Documenter = "1.17"
+Plots = "1"
+julia = "1.10"
