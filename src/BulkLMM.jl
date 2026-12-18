@@ -8,9 +8,6 @@ module BulkLMM
     include("./util.jl");
     export p2lod, lod2p, lod2log10p
     
-    include("./kinship.jl"); # TODO: remove this file 
-    export calcKinship
-
     include("table_io.jl")
     export read_csv
 
