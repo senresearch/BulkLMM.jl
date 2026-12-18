@@ -1,127 +1,159 @@
-### QTL Example: application on BXD spleen expression data
+# BXD genome scans
 
-We demonstrate basic usage of `BulkLMM.jl` for QTLs through an example applying
-the package on the BXD mouse strains data.
+Which marker shows the strongest association with spleen expression
+of probe **X10339113**? We will locate the peak, compare it with a
+genome-wide permutation threshold, and check the same trait in a bulk scan.
 
-First, after successfully installing the package, load it to the
-current *Julia* session by
+## Load the BXD files
 
-```@example
-using BulkLMM, BigRiverQTLPlots, Plots
-using CSV, DelimitedFiles, DataFrames, Statistics
+The package includes expression measurements on 79 BXD mouse strains,
+genotype probabilities at 7,321 markers, and a kinship matrix. The filenames
+below are relative to the installed package. See [Getting Started](getting_started.md)
+for the tutorial dependencies.
+
+```@example bxd
+using BulkLMM, CSV, DataFrames, DelimitedFiles
+using Plots, BigRiverQTLPlots
+
+data = pkgdir(BulkLMM, "data", "bxdData")
+traits = read_csv(joinpath(data, "spleen-pheno-nomissing.csv"));
+markers = read_csv(joinpath(data, "gmap.csv"));
+kin = read_csv(joinpath(data, "spleen-bxd-kinship.csv"));
+nothing # hide
 ```
 
-The BXD data are accessible through our published [github
-repo](https://github.com/senresearch/BulkLMM.jl) of the `BulkLMM.jl`
-package as .csv files under the `data/bxdData` directory.
+The first phenotype column holds sample IDs and the last holds sex.
+Check the IDs against both axes of the saved kinship matrix before
+extracting its numeric values. The genotype file uses the same row
+order and has no sample ID column.
 
-The original data for BXD spleen traits `BXDtraits_with_missing.csv` contains missing
-values. We saved the data after removing any missing values to the file named "spleen-pheno_nomissing.csv" under the same directory. 
-
-
-```@example
-bulklmmdir = dirname(pathof(BulkLMM));
-pheno_file = joinpath(bulklmmdir,"..","data/bxdData/spleen-pheno-nomissing.csv");
-pheno = readdlm(pheno_file, ',', header = false);
-pheno_processed = pheno[2:end, 2:(end-1)].*1.0; # exclude the header, the first (transcript ID)and the last columns (sex)
+```@example bxd
+ids = string.(traits[:, 1]);
+@assert allunique(ids) && ids == string.(kin.sample_id) == names(kin)[2:end]
+K = Matrix{Float64}(kin[:, 2:end]);
+Y = traits[:, 2:end-1];
+nothing # hide
 ```
 
-Required data format for traits should be .csv or .txt files with
-values separated by `','`, with each column being the observations of
-$n$ BXD strains on a particular trait and each row being the
-observations on all $m$ traits of a particular mouse strain.
+Each marker has two complementary genotype probabilities. Keeping the
+first column of each pair gives one predictor per marker. Check the
+marker order against the genetic map. A hyphen in a marker ID appears
+as a period in the genotype column name.
 
-Also load the BXD genotypes data. The raw BXD genotypes file
-`BXDgeno_prob.csv` contains even columns that each contains the
-complement genotype probabilities of the column immediately preceded
-(odd columns). Calling the function `readBXDgeno` will read the BXD
-genotype file excluding the even columns.
-
-```@example
-geno_file = joinpath(bulklmmdir,"..","data/bxdData/spleen-bxd-genoprob.csv");
-geno = readdlm(geno_file, ',', header = false);
-geno_processed = geno[2:end, 1:2:end] .* 1.0;
+```@example bxd
+G = read_csv(joinpath(data, "spleen-bxd-genoprob.csv");
+             select=(i, name) -> isodd(i));
+loci = [replace(id, "-" => ".") for id in markers.Locus];
+@assert all(endswith.(names(G), ".AA." .* loci))
+@assert size(G, 1) == length(ids)
+(traits=size(Y), markers=size(G), kinship=size(K))
 ```
 
-Compute the kinship matrix $K$ from the genotype probabilities using the function `calcKinship`. 
+## Find the peak marker
 
-```@example
-kinship = calcKinship(geno_processed); # calculate K
+Select the probe by name so the analysis remains readable even if the
+columns are reordered. [`scan`](functions.md#scan) estimates variance
+components under the null model and tests each marker in turn.
+
+```@example bxd
+probe = "X10339113"
+y = Y[!, probe];
+single = scan(y, G, K)
 ```
 
-Also, read in the `gmap.csv` and the `phenocovar.csv` under `data/bxdData/` directory as
+The [`ScanResult`](functions.md#BulkLMM.ScanResult) summary gives the peak marker's
+column index in `G`. Use that index to look up its identifier, chromosome,
+and physical position in megabases.
 
-```@example
-gmap_file = joinpath(bulklmmdir,"..","data/bxdData/gmap.csv");
-gInfo = CSV.read(gmap_file, DataFrame);
-phenocovar_file = joinpath(bulklmmdir,"..","data/bxdData/phenocovar.csv");
-pInfo = CSV.read(phenocovar_file, DataFrame);
+```@example bxd
+peak_lod, peak = findmax(single.lod)
+(marker=String(markers.Locus[peak]), chr=String(markers.Chr[peak]),
+ Mb=markers.Mb[peak], lod=round(peak_lod; digits=3))
 ```
 
-### Single trait scanning:
+The strongest association is near 128.37 Mb on chromosome 2. How often
+would a score this large arise anywhere in the genome under the null
+model?
 
-For example, to conduct genome-wide associations mapping on the
-1112-th trait, we can run the function `scan()` with inputs of the trait (as
-a 2D-array of one column), geno matrix, and the kinship matrix. Type `?scan()` for more 
-detailed description of the function.
+## Estimate genome-wide thresholds
 
-```@example
-traitID = 1112;
-pheno_y = reshape(pheno_processed[:, traitID], :, 1);
+For each permutation, BulkLMM shuffles the rotated and rescaled residuals
+from the null model. Set a seed to reproduce the permutations. Each column
+of `L_perms` contains the marker scores from one permutation.
+
+```@example bxd
+permuted = scan(y, G, K; permutation_test=true, nperms=1000, rndseed=0)
+@assert permuted.lod ≈ single.lod # hide
+size(permuted.L_perms)
 ```
 
+Pass significance levels to `get_thresholds`. For example, 0.05 selects
+the 95th percentile of the 1,000 genome-wide maxima.
 
-```@example
-@time single_results = scan(pheno_y, geno_processed, kinship);
+```@example bxd
+levels = [0.10, 0.05]
+cutoffs = get_thresholds(permuted.L_perms, levels)
+DataFrame(level=levels, quantile=cutoffs.probs,
+          threshold=round.(cutoffs.thrs; digits=3),
+          peak_exceeds_threshold=peak_lod .> cutoffs.thrs)
 ```
 
-      0.111507 seconds (183.73 k allocations: 48.849 MiB, 88.97% gc time)
+The observed peak exceeds both thresholds. These thresholds account for
+searching across markers for this trait. A study testing many expression
+traits must also consider multiplicity across traits.
 
-The output `single_results` is an object containing model results about the variance components (residual variance and the heritability parameter) estimated under the null baseline model, and the lod scores, as the fields named respectively as "sigma2_e", "h2_null", and "lod". By default, variance components are estimated from maximum-likelihood (ML). The user may choose REML for estimating by specifying in the input "reml = true".
+## Compare the scan with GEMMA
 
-```@example
-# VCs: residual variance, heritability which is the proportion of genetic variance to total variance
-(single_results.sigma2_e, single_results.h2_null)
+The package includes precomputed LOD scores from
+[GEMMA](https://github.com/genetics-statistics/GEMMA) for the same probe.
+Overlay them on the BulkLMM scan. The horizontal lines mark the two
+permutation thresholds.
+
+```@example bxd
+gemma_path = joinpath(data, "GEMMA_BXDTrait1112", "gemma_lod_1112.txt")
+gemma = vec(readdlm(gemma_path, Float64));
+@assert length(gemma) == length(single.lod)
+plot_QTL(single.lod, markers; thresholds=cutoffs.thrs, label="BulkLMM",
+         title="Spleen expression of $probe", size=(860, 450),
+         bottom_margin=5 * Plots.mm, left_margin=4 * Plots.mm)
+plot_QTL!(gemma, markers; label="GEMMA", legend=:topright,
+          linecolor=:purple, linestyle=:dash)
+savefig("bxd-scan.png") # hide
+nothing # hide
 ```
 
-    (0.09448827756304541, 0.850090732186436)
+![BulkLMM and GEMMA LOD scores for X10339113 across chromosomes, with a peak on chromosome 2.](bxd-scan.png)
 
+## Scan three traits together
 
-```@example
-# LOD scores calculated for a single trait under VCs estimated under the null (intercept model)
-single_results.lod; 
+Use [`bulkscan`](functions.md#bulkscan) to scan the same probe and its
+two neighbors in the expression table. The default grid search estimates
+one heritability per trait. Column 1 of `bulk.L` corresponds to the trait
+we just scanned.
+
+```@example bxd
+first_probe = findfirst(==(probe), names(Y))
+panel = Y[:, first_probe:first_probe+2];
+bulk = bulkscan(panel, G, K)
 ```
 
-`BulkLMM.jl` supports permutation testing for a single trait GWAS. Simply run the function `scan()` and set the optional keyword argument `permutation_test = true` with the required number of permutations as `nperms = # of permutations`. For example, to ask the package to do a permutation testing of 1000 permutations, do 
-
-```@example
-@time single_results_perms = scan(pheno_y, geno_processed, kinship; permutation_test = true, nperms = 1000);
+```@example bxd
+peaks = [argmax(column) for column in eachcol(bulk.L)]
+DataFrame(probe=names(panel), marker=markers.Locus[peaks],
+          lod=round.(vec(maximum(bulk.L; dims=1)); digits=3))
 ```
 
-      0.115869 seconds (2.85 k allocations: 144.585 MiB, 74.08% gc time)
+The grid search picks the same peak marker for X10339113 but gives a
+slightly different LOD score. It selected a heritability of 0.8, while
+`scan` estimated about 0.85. Use continuous optimization to compare the
+two calculations under the same null model.
 
-Similar to the results of the single-trait scan with no permutation, `single_results_perms` contains the fields `sigma2_e`, `h2_null`, and `lod` for the original trait. Additionally, we report the results of permutation tests as the raw LOD scores computed for each permuted copies, which are stored in a matrix named as `L_perms` of dimension $p \times n_perms$, where each column contains the LOD scores corresponding to $p$ markers on one permuted copy, and each row are the LOD scores for a particular marker fitted on all 1000 permuted copies.
-
-
-```@example
-size(single_results_perms.L_perms)
+```@example bxd
+exact = bulkscan(panel, G, K; method="null-exact", nb=1)
+matches = isapprox(exact.L[:, 1], single.lod; atol=1e-6)
+@assert matches # hide
+matches
 ```
 
-    (7321, 1000)
-
-Based on the results of the permutation test, we can use the function `get_thresholds()` to obtain the LOD thresholds according to the quantile probabilities, based on the significance levels requested. 
-
-For example, if we would like to see the significant LOD scores with significance levels of 0.10 and 0.05, we can run the function `get_thresholds()` and give raw results of LOD scores from permutation testing and the desired significance (0.10, 0.05). The user can ask for results of as many significance levels as they want. In this case, the function reports the 90th and the 95th quantiles among LOD scores testing all 1000 permuted copies.
-
-```@example
-lod_thresholds = get_thresholds(single_results_perms.L_perms, [0.10, 0.05]);
-```
-
-
-    (probs = [0.9, 0.95], thrs = [3.4497165009563524, 3.798623630569368])
-
-Finally, let's plot the BulkLMM LOD scores of the 1112-th trait using the QTL plotting function from the package  [`BigRiverQTLPlots.jl`](https://github.com/senresearch/BigRiverQTLPlots.jl):
-
-```@example
-plot_QTL(single_results_perms, gInfo, significance = [0.10, 0.05])
-```
+Continue to [eQTL mapping](eQTL_BulkLMM.md) to relate peak markers to
+the genomic positions of hundreds of transcripts.

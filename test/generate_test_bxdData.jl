@@ -11,7 +11,9 @@ geno_file = string(@__DIR__, "/../data/bxdData/spleen-bxd-genoprob.csv")
 geno_raw = readdlm(geno_file, ',', header = false);
 geno = geno_raw[2:end, 1:2:end] .* 1.0;
 
-kinship = calcKinship(geno) |> x -> round.(x, digits = 12); # calculate k
+kinship_file = joinpath(@__DIR__, "..", "data", "bxdData", "spleen-bxd-kinship.csv")
+kinship_raw = readdlm(kinship_file, ',')
+kinship = Float64.(kinship_raw[2:end, 2:end])
 
 # Write to CSV files for running lmmlite in R for testing:
 # writedlm("test/run-lmmlite_R/processed_bxdData/BXDpheno.csv",  pheno, ',');

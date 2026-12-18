@@ -98,7 +98,7 @@ function bulkscan(Y::Array{Float64, 2}, G::Array{Float64, 2}, K::Array{Float64, 
     # when no covariates are added, make the intercept as the only covariate
     intercept = ones(n, 1);
 
-    return bulkscan(Y, G, intercept, K;
+    return _bulkscan(Y, G, intercept, K, 0;
                     method = method, 
                     h2_grid = h2_grid,
                     nb = nb, nt_blas = nt_blas, 
@@ -112,7 +112,12 @@ function bulkscan(Y::Array{Float64, 2}, G::Array{Float64, 2}, K::Array{Float64, 
 
 end
 
-function bulkscan(Y::Array{Float64, 2}, G::Array{Float64, 2}, Covar::Array{Float64, 2}, K::Array{Float64, 2};
+function bulkscan(Y::Matrix{Float64}, G::Matrix{Float64}, Covar::Matrix{Float64}, K::Matrix{Float64}; kwargs...)
+    return _bulkscan(Y, G, Covar, K, size(Covar, 2); kwargs...)
+end
+
+function _bulkscan(Y::Matrix{Float64}, G::Matrix{Float64}, Covar::Matrix{Float64}, K::Matrix{Float64},
+                   ncovariates::Int;
                   method::String = "null-grid", h2_grid::Array{Float64, 1} = collect(0.0:0.1:0.9),
                   nb::Int64 = Threads.nthreads(), 
                   nt_blas::Int64 = 1,
@@ -186,10 +191,10 @@ function bulkscan(Y::Array{Float64, 2}, G::Array{Float64, 2}, Covar::Array{Float
     if output_pvals
         log10Pvals_mat = lod2log10p.(bulkscan_results.L, chisq_df);
         temp_tuple = (log10Pvals_mat = log10Pvals_mat, Chisq_df = chisq_df);
-        return merge(bulkscan_results, temp_tuple)
-    else
-        return bulkscan_results
+        bulkscan_results = merge(bulkscan_results, temp_tuple)
     end
+
+    return BulkScanResult(bulkscan_results, size(Y, 1), ncovariates, !ismissing(weights), reml, method)
 
 end
 
