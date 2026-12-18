@@ -11,3 +11,7 @@ Spleen traits-related files:
 - phenocovar.csv: contains the ProbeSet id, chromosome and Mb length of each of the 35,554 spleen traits.
 - phenocovar_original.csv: the original file of the phenocovar.csv.
 
+Kinship-related files:
+- spleen-bxd-kinship.csv: the kinship matrix of the 79 samples.
+- generate_kinship.jl: generates spleen-bxd-kinship.csv from spleen-bxd-genoprob.csv.
+
